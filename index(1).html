@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#38bdf8">
+  <title>Tangkap Koin</title>
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      color: white;
+      text-align: center;
+      overflow: hidden;
+    }
+
+    #game {
+      height: 100vh;
+      height: 100dvh;
+      position: relative;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 15% 20%, #fff 0 2%, transparent 2.5%),
+        radial-gradient(circle at 80% 15%, #fff 0 2%, transparent 2.5%),
+        linear-gradient(to bottom, #38bdf8 0%, #7dd3fc 55%, #86efac 56%, #22c55e 100%);
+    }
+
+    #game::before {
+      content: "☁️       ☁️             ☁️";
+      position: absolute;
+      top: 90px;
+      left: 0;
+      width: 100%;
+      font-size: 38px;
+      letter-spacing: 15px;
+      pointer-events: none;
+      animation: clouds 12s linear infinite;
+    }
+
+    #game::after {
+      content: "🌳       🌲       🌳       🌲";
+      position: absolute;
+      bottom: 105px;
+      left: 0;
+      width: 100%;
+      font-size: 35px;
+      pointer-events: none;
+    }
+
+    @keyframes clouds {
+      from { transform: translateX(10px); }
+      to { transform: translateX(-25px); }
+    }
+
+    h2 { padding-top: 20px; }
+
+    #score {
+      font-size: 26px;
+      font-weight: bold;
+    }
+
+    #lives {
+      font-size: 28px;
+      margin-top: 8px;
+    }
+
+    #basket {
+      position: absolute;
+      bottom: 125px;
+      left: 45%;
+      font-size: 60px;
+    }
+
+    #controls {
+      position: absolute;
+      bottom: 65px;
+      left: 0;
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      gap: 20px;
+      padding: 0 30px;
+      z-index: 20;
+    }
+
+    #controls button {
+      width: 125px;
+      height: 90px;
+      font-size: 48px;
+      border: 3px solid white;
+      border-radius: 22px;
+      background: #facc15;
+      box-shadow: 0 6px #b45309;
+      touch-action: none;
+      user-select: none;
+    }
+
+    #coin {
+      position: absolute;
+      display: flex;
+      justify-content: space-around;
+      gap: 20px;
+      padding: 0 18px;
+    }
+
+    button {
+      font-size: 25px;
+      padding: 15px 25px;
+      border: none;
+      border-radius: 15px;
+      cursor: pointer;
+    }
+
+    #controls button:active {
+      transform: scale(0.92);
+      box-shadow: 0 2px #b45309;
+    }
+
+    #menu {
+      position: absolute;
+      inset: 0;
+      z-index: 10;
+      background: linear-gradient(145deg, #0f172a, #1d4ed8);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+
+    #menu h1 {
+      font-size: 36px;
+      color: gold;
+      text-shadow: 2px 3px 5px black;
+    }
+
+    #menu p { font-size: 17px; }
+
+    #start {
+      background: gold;
+      color: #172554;
+      font-weight: bold;
+      font-size: 28px;
+      padding: 18px 45px;
+      border-radius: 20px;
+      box-shadow: 0 6px #b45309;
+    }
+
+    .hint { margin-top: 30px; }
+
+    #over {
+      display: none;
+      position: absolute;
+      inset: 0;
+      background: #000c;
+      z-index: 15;
+      padding-top: 100px;
+    }
+
+    #over button {
+      background: gold;
+      font-weight: bold;
+    }
+
+    #gameTitle, #score, #lives, #basket, #coin, #controls {
+      visibility: hidden;
+    }
+
+    #game.started #gameTitle,
+    #game.started #score,
+    #game.started #lives,
+    #game.started #basket,
+    #game.started #coin,
+    #game.started #controls {
+      visibility: visible;
+    }
+  </style>
+</head>
+<body>
+  <div id="game">
+    <div id="menu">
+      <h1>🪙 TANGKAP KOIN</h1>
+      <p>Tangkap koin sebanyak mungkin!</p>
+      <button id="start">▶ MULAI</button>
+      <p class="hint">Gunakan tombol kiri dan kanan</p>
+    </div>
+
+    <h2 id="gameTitle">🪙 TANGKAP KOIN</h2>
+    <div id="score">Skor: 0</div>
+    <div id="lives">❤️❤️❤️</div>
+    <div id="basket">🧺</div>
+    <div id="coin">🪙</div>
+
+    <div id="controls">
+      <button id="left">⬅️</button>
+      <button id="right">➡️</button>
+    </div>
+
+    <div id="over">
+      <h1>GAME OVER!</h1>
+      <p id="finalScore"></p>
+      <button onclick="restartGame()">MAIN LAGI</button>
+    </div>
+  </div>
+
+  <script>
+    let game = document.getElementById("game");
+    let menu = document.getElementById("menu");
+    let startButton = document.getElementById("start");
+
+    let basket = document.getElementById("basket");
+    let coin = document.getElementById("coin");
+    let scoreText = document.getElementById("score");
+    let livesText = document.getElementById("lives");
+    let over = document.getElementById("over");
+
+    let x = 45;
+    let y = 100;
+    let score = 0;
+    let lives = 3;
+    let speed = 3;
+    let level = 1;
+    let playing = false;
+    let direction = 0;
+    let itemType = "normal";
+
+    function updateInfo() {
+      level = Math.floor(score / 10) + 1;
+      scoreText.innerText = "Skor: " + score + " | Level: " + level;
+    }
+
+    function newItem() {
+      let bombChance = Math.min(0.15 + (level - 1) * 0.06, 0.45);
+      let goldChance = 0.20;
+      let chance = Math.random();
+
+      if (chance < bombChance) {
+        itemType = "bomb";
+        coin.innerText = "💣";
+      } else if (chance < bombChance + goldChance) {
+        itemType = "gold";
+        coin.innerText = "🌟";
+      } else {
+        itemType = "normal";
+        coin.innerText = "🪙";
+      }
+
+      y = 100;
+      coin.style.left = Math.random() * 85 + "%";
+    }
+
+    function startGame() {
+      menu.style.display = "none";
+      game.classList.add("started");
+      over.style.display = "none";
+
+      score = 0;
+      lives = 3;
+      level = 1;
+      speed = 3;
+      x = 45;
+      direction = 0;
+      playing = true;
+
+      updateInfo();
+      livesText.innerText = "❤️❤️❤️";
+      basket.style.left = x + "%";
+
+      newItem();
+      gameLoop();
+    }
+
+    startButton.onclick = startGame;
+
+    function stopGame() {
+      playing = false;
+      over.style.display = "block";
+      document.getElementById("finalScore").innerText =
+        "Skor akhir: " + score + " | Level: " + level;
+    }
+
+    function loseLife() {
+      lives--;
+      livesText.innerText =
+        "❤️".repeat(lives) + "🖤".repeat(3 - lives);
+
+      if (lives <= 0) stopGame();
+    }
+
+    function moveBasket(dir) { direction = dir; }
+    function stopBasket() { direction = 0; }
+
+    let left = document.getElementById("left");
+    let right = document.getElementById("right");
+
+    left.addEventListener("pointerdown", () => moveBasket(-1));
+    right.addEventListener("pointerdown", () => moveBasket(1));
+
+    [left, right].forEach(button => {
+      button.addEventListener("pointerup", stopBasket);
+      button.addEventListener("pointerleave", stopBasket);
+      button.addEventListener("pointercancel", stopBasket);
+    });
+
+    document.onkeydown = e => {
+      if (e.key === "ArrowLeft" || e.key === "a") direction = -1;
+      if (e.key === "ArrowRight" || e.key === "d") direction = 1;
+    };
+
+    document.onkeyup = e => {
+      if (["ArrowLeft", "ArrowRight", "a", "d"].includes(e.key)) {
+        direction = 0;
+      }
+    };
+
+    function gameLoop() {
+      if (!playing) return;
+
+      x += direction * 0.8;
+      x = Math.max(0, Math.min(88, x));
+      basket.style.left = x + "%";
+
+      y += speed;
+      coin.style.top = y + "px";
+
+      let coinX = parseFloat(coin.style.left || "50");
+
+      if (y > window.innerHeight - 180) {
+        let caught = Math.abs(coinX - x) < 12;
+
+        if (caught) {
+          if (itemType === "bomb") {
+            loseLife();
+          } else if (itemType === "gold") {
+            score += 5;
+          } else {
+            score += 1;
+          }
+        } else {
+          loseLife();
+        }
+
+        if (!playing) return;
+        updateInfo();
+        speed = 3 + (level - 1) * 0.7;
+        newItem();
+      }
+
+      requestAnimationFrame(gameLoop);
+    }
+
+    function restartGame() { startGame(); }
+  </script>
+</body>
+</html>
